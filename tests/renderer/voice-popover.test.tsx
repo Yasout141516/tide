@@ -138,6 +138,34 @@ describe('Voice and speed popover', () => {
     expect(within(pop).queryByRole('button', { name: /^Listen to / })).toBeNull()
   })
 
+  it('the speed radios use a roving tabindex and arrow keys move and select, wrapping', async () => {
+    await open()
+    const sp = await openSpeed()
+    const radios = (): HTMLElement[] => within(sp).getAllByRole('radio')
+    expect(radios().map((r) => r.tabIndex)).toEqual([-1, 0, -1, -1, -1])
+    radios()[1].focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(speedTrigger().getAttribute('aria-label')).toBe('Speed, 1.25×'))
+    expect(document.activeElement).toBe(radios()[2])
+    expect(radios().map((r) => r.tabIndex)).toEqual([-1, -1, 0, -1, -1])
+    await userEvent.keyboard('{ArrowUp}')
+    await waitFor(() => expect(speedTrigger().getAttribute('aria-label')).toBe('Speed, 1×'))
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() => expect(speedTrigger().getAttribute('aria-label')).toBe('Speed, 0.8×'))
+    await userEvent.keyboard('{ArrowLeft}')
+    await waitFor(() => expect(speedTrigger().getAttribute('aria-label')).toBe('Speed, 2×'))
+    await userEvent.keyboard('{ArrowDown}')
+    await waitFor(() => expect(speedTrigger().getAttribute('aria-label')).toBe('Speed, 0.8×'))
+  })
+
+  it('Escape closes the speed popover and focus returns to the Speed button', async () => {
+    await open()
+    await openSpeed()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Choose a speed' })).toBeNull())
+    expect(document.activeElement).toBe(speedTrigger())
+  })
+
   it('choosing a voice and a speed updates the player label and persists', async () => {
     const { t } = await open()
     const pop = await openPopover()

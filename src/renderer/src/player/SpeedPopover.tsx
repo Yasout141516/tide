@@ -12,10 +12,31 @@ export function SpeedPopover({ disabled }: { disabled: boolean }): React.JSX.Ele
   const { snapshot, chosenSpeed } = usePlayerState()
   const { setSpeed } = usePlayerActions()
   const label = speedLabel(snapshot.speed)
+  const checkedIdx = SPEEDS.findIndex((s) => s === chosenSpeed)
+  const tabbable = checkedIdx < 0 ? 0 : checkedIdx
+
+  /** ARIA radiogroup keys: arrows move and select, wrapping at the ends. */
+  const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, i: number): void => {
+    const step =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown'
+        ? 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+          ? -1
+          : 0
+    if (step === 0) return
+    e.preventDefault()
+    const next = (i + step + SPEEDS.length) % SPEEDS.length
+    setSpeed(SPEEDS[next])
+    const radios = e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="radio"]')
+    radios?.[next]?.focus()
+  }
   return (
     <Popover.Root>
       <Popover.Trigger className={trigger} disabled={disabled} aria-label={`Speed, ${label}`}>
-        {`${label} ▾`}
+        {label}{' '}
+        <span aria-hidden="true" className="font-sans">
+          ▾
+        </span>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
@@ -34,7 +55,7 @@ export function SpeedPopover({ disabled }: { disabled: boolean }): React.JSX.Ele
             aria-label="Speed"
             className="flex gap-1 rounded-[14px] bg-soft p-1"
           >
-            {SPEEDS.map((s) => {
+            {SPEEDS.map((s, i) => {
               const on = s === chosenSpeed
               return (
                 <button
@@ -42,6 +63,8 @@ export function SpeedPopover({ disabled }: { disabled: boolean }): React.JSX.Ele
                   type="button"
                   role="radio"
                   aria-checked={on}
+                  tabIndex={i === tabbable ? 0 : -1}
+                  onKeyDown={(e) => onKeyDown(e, i)}
                   onClick={() => setSpeed(s)}
                   className={`min-h-9 flex-1 cursor-pointer rounded-[10px] border-0 px-1 font-sans text-[12.5px] font-extrabold transition-colors duration-150 motion-reduce:transition-none ${on ? 'bg-primary text-on-primary' : 'bg-transparent text-soft-ink hover:bg-surface'}`}
                 >

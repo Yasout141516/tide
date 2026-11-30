@@ -160,7 +160,7 @@ test('Now Playing metadata names the reading and course', async () => {
   await app.close()
 })
 
-test('changing speed re-synthesises and keeps playing', async () => {
+test('changing speed applies live and keeps playing', async () => {
   const app = await launchTide({ TIDE_OFFLINE_GUARD: '1' })
   const win = await openListen(app)
   await playAndTime(win)
