@@ -166,9 +166,9 @@ test('changing speed re-synthesises and keeps playing', async () => {
   await playAndTime(win)
   await expect.poll(() => idNumber(win), { timeout: ADVANCE_MS }).toBeGreaterThanOrEqual(1)
 
-  await win.getByRole('button', { name: 'Emma · 1×' }).click()
+  await win.getByRole('button', { name: 'Speed, 1×' }).click()
   await win.getByRole('radio', { name: '1.5×' }).click()
-  await expect(win.getByRole('button', { name: 'Emma · 1.5×' })).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Speed, 1.5×' })).toBeVisible()
   await win.keyboard.press('Escape')
 
   const at = await idNumber(win)
@@ -278,6 +278,6 @@ test('Finish in 60 min shows the estimate and the effective speed', async () => 
   await win.keyboard.press('Enter')
   // A short reading fits in an hour at 1×, so the speed stays 1×, and the estimate names it.
   await expect(win.getByText(/^Finishes in about \d+ min at 1×$/)).toBeVisible()
-  await expect(win.getByRole('button', { name: 'Emma · 1×' })).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Speed, 1×' })).toBeVisible()
   await app.close()
 })

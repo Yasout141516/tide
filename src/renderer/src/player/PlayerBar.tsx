@@ -8,6 +8,7 @@ import { useTheme } from '../theme/theme'
 import { themeCopy } from '../theme/copy'
 import { MochiPeek, PawToes, YarnBall } from '../theme/mascots/Mochi'
 import { SleepPopover } from './SleepPopover'
+import { SpeedPopover } from './SpeedPopover'
 import { VoicePopover } from './VoicePopover'
 
 const skipButton = `inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border-0 bg-soft px-3.5 font-sans text-[12.5px] font-extrabold text-soft-ink disabled:cursor-default disabled:opacity-60`
@@ -109,7 +110,7 @@ function YarnThread({ progress }: { progress: number }): React.JSX.Element {
   )
 }
 
-/** The five controls: Back 15s, Play / Pause, Forward 15s, voice & speed, Sleep. */
+/** The six controls: Back 15s, Play / Pause, Forward 15s, Voice, Speed, Sleep. */
 export function PlayerBar(): React.JSX.Element {
   const { snapshot, finished, finishNote } = usePlayerState()
   const { toggle, skip, playNext, dismissFinished } = usePlayerActions()
@@ -203,6 +204,7 @@ export function PlayerBar(): React.JSX.Element {
         )}
       </div>
       <VoicePopover disabled={!ready} />
+      <SpeedPopover disabled={!ready} />
       <SleepPopover disabled={!ready} />
     </footer>
   )

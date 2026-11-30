@@ -62,7 +62,7 @@ async function open(opts: { finishIn?: number | null; speed?: number } = {}): Pr
 
 const player = (): HTMLElement => screen.getByLabelText('Player')
 const label = (): string =>
-  within(player()).getByRole('button', { name: /^Emma · /, hidden: true }).textContent ?? ''
+  within(player()).getByRole('button', { name: /^Speed, /, hidden: true }).textContent ?? ''
 
 async function chooseFinishIn(name: string): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name: /^More options for/ }))
@@ -73,13 +73,13 @@ async function chooseFinishIn(name: string): Promise<void> {
 describe('Finish in…', () => {
   it('choosing Finish in 60 min sets the effective speed and shows the estimate', async () => {
     const { t } = await open()
-    expect(label()).toBe('Emma · 1×')
+    expect(label()).toBe('1× ▾')
     await chooseFinishIn('60 min')
     expect(t.library.update).toHaveBeenCalledWith('r1', { finishIn: 60 })
-    await waitFor(() => expect(label()).not.toBe('Emma · 1×'))
+    await waitFor(() => expect(label()).not.toBe('1× ▾'))
     const speed = Number(
       label()
-        .replace(/^Emma · /, '')
+        .replace(' ▾', '')
         .replace('×', '')
     )
     expect(speed).toBeGreaterThan(1)
@@ -93,19 +93,19 @@ describe('Finish in…', () => {
     await open({ speed: 2 })
     await chooseFinishIn('60 min')
     await waitFor(() => expect(player().textContent).toMatch(/Finishes in about/))
-    expect(label()).toBe('Emma · 2×')
+    expect(label()).toBe('2× ▾')
   })
 
   it('a slower own speed plays as chosen when Finish in is off', async () => {
     await open({ speed: 0.8 })
-    expect(label()).toBe('Emma · 0.8×')
+    expect(label()).toBe('0.8× ▾')
   })
 
   it('Off restores her chosen speed', async () => {
     await open({ finishIn: 60 })
-    await waitFor(() => expect(label()).not.toBe('Emma · 1×'))
+    await waitFor(() => expect(label()).not.toBe('1× ▾'))
     await chooseFinishIn('Off')
-    await waitFor(() => expect(label()).toBe('Emma · 1×'))
+    await waitFor(() => expect(label()).toBe('1× ▾'))
   })
 
   it('the More menu shows the current choice', async () => {

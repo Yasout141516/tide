@@ -107,12 +107,12 @@ describe('Player bar', () => {
     vi.restoreAllMocks()
   })
 
-  it('shows exactly five controls, all with visible words', async () => {
+  it('shows exactly six controls, all with visible words', async () => {
     await open()
     const names = within(player())
       .getAllByRole('button')
       .map((b) => b.textContent?.trim())
-    expect(names).toEqual(['Back 15s', 'Play', 'Forward 15s', 'Emma · 1×', 'Sleep'])
+    expect(names).toEqual(['Back 15s', 'Play', 'Forward 15s', 'Emma', '1× ▾', 'Sleep'])
     expect(within(player()).getByText('Page 1 of 2')).toBeTruthy()
     expect(await within(player()).findByText(/min left|Less than a minute left/)).toBeTruthy()
   })

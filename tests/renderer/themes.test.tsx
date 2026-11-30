@@ -243,7 +243,7 @@ describe('Kitty Mochi peeking', () => {
 describe('Kitty voice avatars', () => {
   it('gives each voice a distinct tint, under kitty only', async () => {
     await openKitty()
-    await userEvent.click(within(playerBar()).getByRole('button', { name: /^Emma · 1×$/ }))
+    await userEvent.click(within(playerBar()).getByRole('button', { name: 'Voice: Emma' }))
     const pop = await screen.findByRole('dialog', { name: 'Choose a voice' })
     const av = [...pop.querySelectorAll<HTMLElement>('[data-voice-avatar]')]
     expect(av).toHaveLength(VOICES.length)
@@ -253,7 +253,7 @@ describe('Kitty voice avatars', () => {
   })
   it('has no avatars under sky-sea', async () => {
     await openKitty('sky-sea')
-    await userEvent.click(within(playerBar()).getByRole('button', { name: /^Emma · 1×$/ }))
+    await userEvent.click(within(playerBar()).getByRole('button', { name: 'Voice: Emma' }))
     const pop = await screen.findByRole('dialog', { name: 'Choose a voice' })
     expect(pop.querySelector('[data-voice-avatar]')).toBeNull()
   })
@@ -320,8 +320,8 @@ describe('Kitty primary buttons', () => {
   })
   it('a speed radio does not carry btn-primary', async () => {
     await openKitty()
-    await userEvent.click(within(playerBar()).getByRole('button', { name: /^Emma · 1×$/ }))
-    const pop = await screen.findByRole('dialog', { name: 'Choose a voice' })
+    await userEvent.click(within(playerBar()).getByRole('button', { name: /^Speed, / }))
+    const pop = await screen.findByRole('dialog', { name: 'Choose a speed' })
     for (const r of within(pop).getAllByRole('radio'))
       expect(r.classList.contains('btn-primary')).toBe(false)
   })

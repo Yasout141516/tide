@@ -85,7 +85,14 @@ for (const [label, theme] of [
       await win.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
       await win.locator('body').click({ position: { x: 1, y: 1 } })
       const player = await tabThrough(win, /Sleep|Nap/i, 60)
-      expectReached(player, [/^Play$/, /^Back 15s$/, /^Forward 15s$/, /·/, /Sleep|Nap/i])
+      expectReached(player, [
+        /^Play$/,
+        /^Back 15s$/,
+        /^Forward 15s$/,
+        /^Voice: /,
+        /^Speed, /,
+        /Sleep|Nap/i
+      ])
 
       // The shelf (behind the Shelf button in the narrow window), opened from the keyboard.
       const shelfButton = win.getByRole('button', { name: 'Shelf', exact: true })

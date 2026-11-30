@@ -89,10 +89,16 @@ async function open(): Promise<{
 
 const player = (): HTMLElement => screen.getByLabelText('Player')
 const trigger = (): HTMLElement =>
-  within(player()).getByRole('button', { name: /^Emma · 1×$/, hidden: true })
+  within(player()).getByRole('button', { name: /^Voice: /, hidden: true })
+const speedTrigger = (): HTMLElement =>
+  within(player()).getByRole('button', { name: /^Speed, /, hidden: true })
 async function openPopover(): Promise<HTMLElement> {
   await userEvent.click(trigger())
   return screen.findByRole('dialog', { name: 'Choose a voice' })
+}
+async function openSpeed(): Promise<HTMLElement> {
+  await userEvent.click(speedTrigger())
+  return screen.findByRole('dialog', { name: 'Choose a speed' })
 }
 
 describe('Voice and speed popover', () => {
@@ -109,27 +115,45 @@ describe('Voice and speed popover', () => {
     }
     expect(within(pop).getAllByRole('button', { name: /^Listen to / })).toHaveLength(10)
     expect(within(pop).getByText(/· default/)).toBeTruthy()
+    // speed lives on its own button now
+    expect(within(pop).queryByRole('radiogroup')).toBeNull()
+  })
+
+  it('the player has separate Voice and Speed buttons with plain names and visible text', async () => {
+    await open()
+    expect(trigger().textContent).toBe('Emma')
+    expect(speedTrigger().getAttribute('aria-label')).toBe('Speed, 1×')
+    expect(speedTrigger().textContent).toBe('1× ▾')
+  })
+
+  it('the speed button opens the five speeds as radios', async () => {
+    await open()
+    const pop = await openSpeed()
     const group = within(pop).getByRole('radiogroup', { name: 'Speed' })
     expect(
       within(group)
         .getAllByRole('radio')
         .map((r) => r.textContent)
     ).toEqual(['0.8×', '1×', '1.25×', '1.5×', '2×'])
+    expect(within(pop).queryByRole('button', { name: /^Listen to / })).toBeNull()
   })
 
   it('choosing a voice and a speed updates the player label and persists', async () => {
     const { t } = await open()
     const pop = await openPopover()
     await userEvent.click(within(pop).getByRole('button', { name: /^George/ }))
-    await userEvent.click(within(pop).getByRole('radio', { name: '1.5×' }))
-    await waitFor(() => expect(player().textContent).toContain('George · 1.5×'))
-    expect(t.library.setVoice).toHaveBeenLastCalledWith('bm_george', 1.5)
+    await waitFor(() => expect(trigger().textContent).toBe('George'))
     expect(
       within(pop)
         .getByRole('button', { name: /^George/ })
         .getAttribute('aria-pressed')
     ).toBe('true')
-    expect(within(pop).getByRole('radio', { name: '1.5×' }).getAttribute('aria-checked')).toBe(
+    await userEvent.keyboard('{Escape}')
+    const sp = await openSpeed()
+    await userEvent.click(within(sp).getByRole('radio', { name: '1.5×' }))
+    await waitFor(() => expect(speedTrigger().getAttribute('aria-label')).toBe('Speed, 1.5×'))
+    expect(t.library.setVoice).toHaveBeenLastCalledWith('bm_george', 1.5)
+    expect(within(sp).getByRole('radio', { name: '1.5×' }).getAttribute('aria-checked')).toBe(
       'true'
     )
   })

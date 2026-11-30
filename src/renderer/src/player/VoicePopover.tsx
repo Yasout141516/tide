@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover'
-import { SPEEDS, speedLabel, VOICES, voiceName, DEFAULT_VOICE } from '../../../shared/voices'
+import { VOICES, voiceName, DEFAULT_VOICE } from '../../../shared/voices'
 import { usePlayerActions, usePlayerState } from './PlayerContext'
 import { useTheme } from '../theme/theme'
 import { MochiHead, voiceCoat } from '../theme/mascots/Mochi'
@@ -7,15 +7,19 @@ import { MochiHead, voiceCoat } from '../theme/mascots/Mochi'
 const trigger = `inline-flex min-h-9 shrink-0 cursor-pointer items-center gap-[7px] whitespace-nowrap rounded-[11px] border-0 bg-soft px-[13px] py-[9px] font-sans text-[13px] font-extrabold text-soft-ink disabled:cursor-default disabled:opacity-60`
 const listen = `inline-flex min-h-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-soft px-3.5 font-sans text-[12.5px] font-extrabold text-soft-ink transition-colors duration-150 motion-reduce:transition-none hover:bg-primary hover:text-on-primary`
 
-/** The voice & speed button and its popover: ten voices with a Listen each, then five speeds. */
+/** The voice button and its popover: ten voices with a Listen each. */
 export function VoicePopover({ disabled }: { disabled: boolean }): React.JSX.Element {
-  const { snapshot, chosenSpeed } = usePlayerState()
-  const { setVoice, setSpeed, preview, stopPreview } = usePlayerActions()
+  const { snapshot } = usePlayerState()
+  const { setVoice, preview, stopPreview } = usePlayerActions()
   const kitty = useTheme().resolved === 'kitty'
   return (
     <Popover.Root onOpenChange={(open) => !open && stopPreview()}>
-      <Popover.Trigger className={trigger} disabled={disabled}>
-        {`${voiceName(snapshot.voice)} · ${speedLabel(snapshot.speed)}`}
+      <Popover.Trigger
+        className={trigger}
+        disabled={disabled}
+        aria-label={`Voice: ${voiceName(snapshot.voice)}`}
+      >
+        {voiceName(snapshot.voice)}
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
@@ -62,30 +66,6 @@ export function VoicePopover({ disabled }: { disabled: boolean }): React.JSX.Ele
               )
             })}
           </ul>
-          <h2 className="m-0 mb-2 mt-3.5 px-1 font-sans text-[13px] font-extrabold text-soft-ink">
-            Speed
-          </h2>
-          <div
-            role="radiogroup"
-            aria-label="Speed"
-            className="flex gap-1 rounded-[14px] bg-soft p-1"
-          >
-            {SPEEDS.map((s) => {
-              const on = s === chosenSpeed
-              return (
-                <button
-                  key={s}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setSpeed(s)}
-                  className={`min-h-9 flex-1 cursor-pointer rounded-[10px] border-0 px-1 font-sans text-[12.5px] font-extrabold transition-colors duration-150 motion-reduce:transition-none ${on ? 'bg-primary text-on-primary' : 'bg-transparent text-soft-ink hover:bg-surface'}`}
-                >
-                  {speedLabel(s)}
-                </button>
-              )
-            })}
-          </div>
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
