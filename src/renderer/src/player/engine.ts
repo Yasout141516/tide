@@ -147,8 +147,6 @@ export class PlayerEngine {
   private index: number | null = null
   private phase: PlayerPhase = 'idle'
   private wantPlay = false
-  /** The sentence whose request is cut into short first clips (set on play, seek, voice change). */
-  private firstIdx = 0
   private entries = new Map<number, Entry>()
   /** Next (or currently playing) clip: sentence i, clip p. */
   private cur = { i: 0, p: 0 }
@@ -156,6 +154,8 @@ export class PlayerEngine {
   private status: TtsStatus = 'ready'
   /** Synthesis time per second of audio, smoothed over the clips made so far; 1 until measured. */
   private rtf = 1
+  /** Seconds of audio per character, smoothed over the clips made so far (about 1/17 for speech). */
+  private secPerChar = 1 / 17
   private restartPending = false
   /** Failures per sentence index; two make it a skipped one (RS-3). Kept across a worker restart. */
   private failCounts = new Map<number, number>()
@@ -271,7 +271,6 @@ export class PlayerEngine {
     if (this.wantPlay && this.clipLoaded && cur) {
       cur.keepVoice = true
       for (const k of [...this.entries.keys()]) if (k !== this.cur.i) this.evict(k)
-      this.firstIdx = this.cur.i + 1 // the new voice's first audio comes in short clips
       this.fill()
       this.emit()
       return
@@ -352,8 +351,7 @@ export class PlayerEngine {
   }
 
   private resetCursor(): void {
-    this.firstIdx = this.index ?? 0
-    this.cur = { i: this.firstIdx, p: 0 }
+    this.cur = { i: this.index ?? 0, p: 0 }
   }
 
   /** Audio for sentence i, only if it was made for the current voice (or is the one finishing in the old). */
@@ -469,12 +467,50 @@ export class PlayerEngine {
     this.trim()
   }
 
-  /** A restart right after a cold start (nothing measured yet) uses rtf = 1: flat 8-word pieces. */
+  /**
+   * Seconds of listening still ahead when the worker gets to sentence i: the audio of every clip
+   * before it (made, or yet to be made, estimated) over the playback rate, minus the time the
+   * worker needs to make the ones not made yet. Zero or less: playback is about to run dry.
+   */
+  private leadAt(i: number): number {
+    let audio = 0 // 1x seconds
+    let synth = 0 // seconds of worker time
+    for (let k = this.cur.i; k < i; k++) {
+      const e = this.entries.get(k)
+      if (!e || e.failed) continue
+      const total = e.pieces.reduce((a, p) => a + p.length, 0) || 1
+      const est = this.texts[k].length * this.secPerChar
+      for (let p = k === this.cur.i ? this.cur.p : 0; p < e.pieces.length; p++) {
+        const made = e.secs[p]
+        if (made !== undefined) {
+          const playing = k === this.cur.i && p === this.cur.p && this.clipLoaded
+          audio += Math.max(0, made - (playing ? this.deps.sink.currentTime : 0))
+        } else {
+          const a = (est * e.pieces[p].length) / total
+          audio += a
+          synth += this.rtf * a
+        }
+      }
+    }
+    return audio / this.speed - synth
+  }
+
+  /**
+   * Sentence i is cut into short progressive pieces (FIRST_CLIP_WORDS first, each next one only as
+   * much larger as the measured synthesis speed allows) whenever making it whole would take more
+   * than half the lead left when the worker gets to it (see `leadAt`); otherwise it is one clip.
+   * A restart right after a cold start (nothing measured yet) uses rtf = 1: flat pieces.
+   */
   private request(i: number, front = false): void {
+    const text = this.texts[i]
+    const synthSec = this.rtf * text.length * this.secPerChar
     const pieces =
-      i === this.firstIdx
-        ? progressiveClips(this.texts[i], { firstWords: FIRST_CLIP_WORDS, growth: 1 / this.rtf })
-        : [this.texts[i]]
+      synthSec > 0.5 * this.leadAt(i)
+        ? progressiveClips(text, {
+            firstWords: FIRST_CLIP_WORDS,
+            growth: 1 / (this.rtf * this.speed)
+          })
+        : [text]
     genCounter += 1
     const entry: Entry = {
       gen: `live-${genCounter}`,
@@ -518,6 +554,8 @@ export class PlayerEngine {
     entry.secs[p] = audio.pcm.length / SAMPLE_RATE
     if (entry.secs[p] > 0 && audio.synthMs > 0) {
       this.rtf = 0.5 * this.rtf + 0.5 * (audio.synthMs / 1000 / entry.secs[p])
+      if (entry.pieces[p].length > 0)
+        this.secPerChar = 0.7 * this.secPerChar + 0.3 * (entry.secs[p] / entry.pieces[p].length)
     }
     entry.urls[p] = this.deps.makeUrl(pcmToWav(audio.pcm, SAMPLE_RATE))
     if (entry.secs.every((s) => s !== undefined)) {

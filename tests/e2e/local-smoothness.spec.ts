@@ -10,7 +10,7 @@
  *   - no silence longer than GAP_MS between one clip ending and the next one playing;
  *   - no stall (the player waiting for audio longer than GAP_MS, or in the error phase);
  * both through the minute, after the speed change and after the voice change.
- * The first audio after Play has its own, looser bound (FIRST_AUDIO_MS): it is one short clip of
+ * The first audio after Play (the minute is counted from it) has its own, looser bound (FIRST_AUDIO_MS): it is one short clip of
  * synthesis on a machine that may be busy, not a hand-off.
  */
 import { copyFileSync, existsSync, readdirSync } from 'fs'
@@ -61,7 +61,11 @@ const marks = (win: Page): Promise<Mark[]> =>
   win.evaluate(() => (window as unknown as { __marks: Mark[] }).__marks)
 
 /** The longest wait between a clip ending and the next one playing, and the longest buffering, from `from` on. */
-function worst(all: Mark[], from: number, to: number): { gapMs: number; bufferMs: number; error: boolean } {
+function worst(
+  all: Mark[],
+  from: number,
+  to: number
+): { gapMs: number; bufferMs: number; error: boolean } {
   let gapMs = 0
   let bufferMs = 0
   let endedAt: number | null = null
@@ -112,9 +116,15 @@ pdfs.forEach((file, i) => {
     await expect(play).toBeEnabled({ timeout: 60_000 })
 
     // Start mid-reading: the first sentence from 40% in that has a place on a page.
-    const count = Number(await win.locator('[data-sentence-count]').getAttribute('data-sentence-count'))
+    const count = Number(
+      await win.locator('[data-sentence-count]').getAttribute('data-sentence-count')
+    )
     let picked = false
-    for (let id = Math.floor(count * 0.4); id < Math.min(count, Math.floor(count * 0.4) + 12); id++) {
+    for (
+      let id = Math.floor(count * 0.4);
+      id < Math.min(count, Math.floor(count * 0.4) + 12);
+      id++
+    ) {
       try {
         await clickSentence(win, id)
         picked = true
@@ -126,7 +136,8 @@ pdfs.forEach((file, i) => {
     expect(picked).toBe(true)
 
     await installProbe(win)
-    const phase = (): Promise<string | null> => win.locator('audio[data-phase]').getAttribute('data-phase')
+    const phase = (): Promise<string | null> =>
+      win.locator('audio[data-phase]').getAttribute('data-phase')
 
     // Play, and the first audio.
     const t0 = await now(win)
@@ -136,7 +147,7 @@ pdfs.forEach((file, i) => {
     // The minute.
     await win.waitForTimeout(LISTEN_MS)
     const tMinute = await now(win)
-    const minute = worst(await marks(win), t0 + 1, tMinute)
+    const minute = worst(await marks(win), t0 + firstAudioMs + 1, tMinute)
 
     // Speed, through the player bar.
     const tSpeed = await now(win)

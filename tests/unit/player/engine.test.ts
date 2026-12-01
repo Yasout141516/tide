@@ -1136,7 +1136,9 @@ describe('PlayerEngine time-based prefetch', () => {
     engine.setVoice('v2')
     const fresh = tts.calls.slice(n)
     // the next sentence's pieces first (in order, the first the short one), then each later sentence
-    expect(fresh[0].text).toBe(LONG_PIECES[0])
+    // the first piece is a start of it, at least the short first clip (more when the lead allows)
+    expect(LONG.startsWith(fresh[0].text)).toBe(true)
+    expect(fresh[0].text.length).toBeGreaterThanOrEqual(LONG_PIECES[0].length)
     let k = 0
     let joined = ''
     while (joined.length < LONG.length) joined += fresh[k++].text
@@ -1227,5 +1229,115 @@ describe('PlayerEngine time-based prefetch', () => {
     const texts = Array.from({ length: 20 }, (_, k) => sentence(k, 50))
     const r = await simulate(texts, (i) => (i >= 8 && i < 10 ? 2.5 : 0.4))
     expect(r.stalls).toBe(0)
+  })
+})
+
+describe('PlayerEngine lead-aware pieces', () => {
+  /** Words of five letters ending in a full stop, `ch` characters about. */
+  const prose = (n: number, ch: number): string => {
+    const words = Math.max(3, Math.round(ch / 6))
+    return `S${n}` + ' abcde'.repeat(words - 1) + '.'
+  }
+  /** A reading as it is found: sentences of 50 to 280 characters. */
+  const LENGTHS = [60, 222, 110, 254, 114, 150, 223, 68, 53, 186, 283, 134, 90, 210, 120, 160]
+  const texts = LENGTHS.map((ch, k) => prose(k, ch))
+
+  /**
+   * One serial worker whose synthesis takes `rtf` seconds per second of audio, a sink that plays
+   * each clip for its length in real time. Records every silence between two clips, from the time
+   * the clip before ended (playback and synthesis in one virtual clock).
+   */
+  async function run(
+    rtf: number,
+    clips: number,
+    act?: { after: number; do: (e: PlayerEngine) => void }
+  ): Promise<number[]> {
+    const sink = new FakeSink()
+    const tts = new FakeTts()
+    const durs = new Map<string, number>()
+    let n = 0
+    const engine = new PlayerEngine(
+      {
+        sink,
+        tts,
+        makeUrl: (wav) => {
+          const u = `blob:${++n}`
+          durs.set(u, (wav.byteLength - 44) / 2 / 24000)
+          return u
+        },
+        revokeUrl: () => undefined
+      },
+      'v1',
+      1
+    )
+    engine.setSentences(texts, 0)
+    let now = 0
+    let workerFree = 0
+    let served = 0
+    const askedAt = new Map<Call, number>()
+    let playEnd: number | null = null
+    let lastEnd = 0
+    let started = 0
+    let acted = false
+    const gaps: number[] = []
+    const setSource = sink.setSource.bind(sink)
+    sink.setSource = (u: string): void => {
+      setSource(u)
+      started += 1
+      // the first clip after Play or after a restart has no clip before it
+      if (started > 1 && lastEnd > 0) gaps.push(now - lastEnd)
+      lastEnd = 0
+      playEnd = now + (durs.get(u) ?? 0)
+    }
+    const secOf = (t: string): number => t.length / 17
+    engine.play()
+    for (let guard = 0; guard < 4000 && started < clips; guard++) {
+      if (act && !acted && started >= act.after) {
+        acted = true
+        gaps.length = 0 // only what follows the change counts
+        act.do(engine)
+        served = 0
+        askedAt.clear()
+      }
+      while (served < tts.calls.length && tts.cancels.includes(tts.calls[served].gen)) served += 1
+      const pending = tts.calls.slice(served).filter((c) => !tts.cancels.includes(c.gen))
+      for (const c of pending) if (!askedAt.has(c)) askedAt.set(c, now)
+      const call = pending.find((c) => c.front) ?? pending[0]
+      const synthDone = call
+        ? Math.max(workerFree, askedAt.get(call) ?? now) + secOf(call.text) * rtf
+        : Infinity
+      const endAt = playEnd ?? Infinity
+      if (synthDone === Infinity && endAt === Infinity) break
+      if (synthDone <= endAt) {
+        now = synthDone
+        workerFree = synthDone
+        const sec = secOf(call.text)
+        tts.calls.splice(tts.calls.indexOf(call), 1)
+        call.resolve({
+          pcm: new Float32Array(Math.round(sec * 24000)),
+          sampleRate: 24000,
+          synthMs: sec * rtf * 1000,
+          chunks: 1
+        })
+      } else {
+        now = endAt
+        lastEnd = endAt
+        playEnd = null
+        sink.triggerEnded()
+      }
+      await flush()
+    }
+    return gaps
+  }
+
+  it('a long sentence after the first one does not leave a silence: it is cut so its first piece is in time (RTF 0.8)', async () => {
+    const gaps = await run(0.8, 14)
+    expect(gaps.length).toBeGreaterThan(8)
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1)
+  })
+
+  it('after a voice change the sentence after the next one is not a long silence either', async () => {
+    const gaps = await run(0.8, 16, { after: 4, do: (e) => e.setVoice('v2') })
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1)
   })
 })

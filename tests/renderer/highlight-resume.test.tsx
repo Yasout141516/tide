@@ -264,8 +264,14 @@ describe('Reader highlight, stepping and resume', () => {
       const page = Number((h.closest('[data-page]') as HTMLElement).dataset.page)
       firsts.push([page, parseFloat(h.style.left) / SCALE])
       if (i < total - 1) {
-        await waitFor(() => expect(lastSink.playing).toBe(true))
-        act(() => lastSink.end())
+        // A sentence may come in several clips: end them until the next sentence is the one playing.
+        await waitFor(
+          () => {
+            if (lastSink.playing) act(() => lastSink.end())
+            expect(highlightId()).toBe(String(i + 1))
+          },
+          { timeout: 10_000 }
+        )
       }
     }
     for (let p = 1; p <= pages.length; p++) {
