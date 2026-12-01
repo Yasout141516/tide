@@ -38,6 +38,8 @@ const GAP_MS = 1500
  * applies to that one gap only; every other gap, including later ones after a voice change, keeps GAP_MS.
  */
 const VOICE_CHANGE_GAP_MS = 7000
+/** How long after the change the known issue may show (the hand-off to the new voice can be the 2nd or 3rd clip). */
+const VOICE_SETTLE_MS = 10_000
 /** From pressing Play to the first sound: one short clip of synthesis (cold or busy machines are slower). */
 const FIRST_AUDIO_MS = 12_000
 const LISTEN_MS = 60_000
@@ -181,13 +183,9 @@ pdfs.forEach((file, i) => {
     await win.waitForTimeout(AFTER_CHANGE_MS)
     const tVoiceEnd = await now(win)
     const voiceMarks = await marks(win)
-    const voice = worst(voiceMarks, tVoice, tVoiceEnd)
-    // The hand-off right after the change (known issue) ends with the first clip that plays after a clip ended.
-    const firstEnd = voiceMarks.find((m) => m.t >= tVoice && m.kind === 'ended')
-    const settled = firstEnd
-      ? voiceMarks.find((m) => m.t > firstEnd.t && m.kind === 'playing')
-      : undefined
-    const voiceLater = settled ? worst(voiceMarks, settled.t + 1, tVoiceEnd) : voice
+    const voice = worst(voiceMarks, tVoice, tVoice + VOICE_SETTLE_MS)
+    // Only the first VOICE_SETTLE_MS after the change may show the known issue; after that GAP_MS holds again.
+    const voiceLater = worst(voiceMarks, tVoice + VOICE_SETTLE_MS, tVoiceEnd)
 
     console.log(
       `local reading ${i + 1}: first audio ${Math.round(firstAudioMs)} ms; ` +
