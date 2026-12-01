@@ -8,6 +8,7 @@ import {
   type TtsClient
 } from '../../../src/renderer/src/player/engine'
 import { progressiveClips } from '../../../src/renderer/src/player/clips'
+import { makeRestartError } from '../../../src/shared/abort'
 
 class FakeSink implements AudioSink {
   sources: string[] = []
@@ -1339,5 +1340,158 @@ describe('PlayerEngine lead-aware pieces', () => {
   it('after a voice change the sentence after the next one is not a long silence either', async () => {
     const gaps = await run(0.8, 16, { after: 4, do: (e) => e.setVoice('v2') })
     expect(Math.max(...gaps)).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('PlayerEngine failure bookkeeping (review fixes)', () => {
+  /** The engine's first status lookup settles before anything is played. */
+  async function started(texts: string[]): Promise<Rig> {
+    const r = setup(texts)
+    await flush()
+    return r
+  }
+
+  /** Reject sentence `hang` with a timeout and everything else in flight with the restart error. */
+  async function hangRound(r: Rig, hang: string): Promise<void> {
+    const open = r.tts.calls.filter((c) => !(c as { done?: boolean }).done)
+    r.tts.state = 'restarting'
+    for (const c of open) {
+      ;(c as { done?: boolean }).done = true
+      c.reject(c.text === hang ? new Error('timed out') : makeRestartError())
+    }
+    r.tts.emitStatus('restarting')
+    await flush()
+    r.tts.emitStatus('ready') // restart: everything is asked for again
+    await flush()
+  }
+
+  it('neighbours caught in the restart of a twice-hanging sentence are not skipped with it', async () => {
+    const r = await started(S)
+    r.engine.play()
+    await hangRound(r, S[0])
+    await hangRound(r, S[0])
+    await hangRound(r, S[0])
+    expect(r.skipped).toEqual([0]) // the hanging one itself is given up on after its second hang
+    const open = r.tts.calls.filter((c) => !(c as { done?: boolean }).done).map((c) => c.text)
+    expect(open).toContain(S[1]) // the neighbours are still requested after the 2nd restart
+    expect(open).toContain(S[2])
+  })
+
+  it('a genuinely hanging sentence is retried once and then skipped; its neighbours still play', async () => {
+    const r = await started(S)
+    r.engine.play()
+    await hangRound(r, S[0])
+    await hangRound(r, S[0])
+    // sentence 0 has now failed twice: it is requested no more, 1 and 2 are
+    const after = r.tts.calls.filter((c) => !(c as { done?: boolean }).done).map((c) => c.text)
+    expect(after).not.toContain(S[0])
+    expect(after).toContain(S[1])
+    const c1 = r.tts.calls.filter((c) => c.text === S[1] && !(c as { done?: boolean }).done)[0]
+    c1.resolve(audio(1))
+    await flush()
+    expect(r.skipped).toEqual([0])
+    expect(r.engine.snapshot()).toMatchObject({ index: 1, phase: 'playing' })
+  })
+
+  it('three different sentences failing for real still raise the voice error', async () => {
+    const r = await started(S)
+    r.engine.play()
+    for (let k = 0; k < 6; k++) {
+      for (const c of r.tts.calls.filter((c) => !(c as { done?: boolean }).done)) {
+        ;(c as { done?: boolean }).done = true
+        c.reject(new Error('boom'))
+      }
+      await flush()
+    }
+    expect(r.engine.snapshot().phase).toBe('error')
+  })
+
+  async function errorState(): Promise<Rig> {
+    const r = await started(S)
+    r.engine.play()
+    for (let k = 0; k < 8 && r.engine.snapshot().phase !== 'error'; k++) {
+      for (const c of r.tts.calls.filter((c) => !(c as { done?: boolean }).done)) {
+        ;(c as { done?: boolean }).done = true
+        c.reject(new Error('boom'))
+      }
+      await flush()
+    }
+    expect(r.engine.snapshot().phase).toBe('error')
+    return r
+  }
+
+  it('Play after the voice-error state tries the sentences again', async () => {
+    const r = await errorState()
+    const at = r.engine.snapshot().index!
+    const before = r.tts.calls.length
+    r.engine.play()
+    await flush()
+    const fresh = r.tts.calls.slice(before)
+    expect(fresh.map((c) => c.text)).toContain(S[at]) // the sentence it stopped at is synthesized again
+    fresh.find((c) => c.text === S[at])!.resolve(audio(1))
+    await flush()
+    expect(r.engine.snapshot().phase).toBe('playing')
+  })
+
+  it('Play after finished retries sentences that were skipped the first time', async () => {
+    const r = await started(['One short.', 'Two short.'])
+    r.engine.play()
+    r.tts.calls[0].reject(new Error('boom'))
+    r.tts.calls[1].resolve(audio(1))
+    await flush()
+    r.tts.calls[2].reject(new Error('boom')) // retry of 0
+    await flush()
+    r.sink.triggerEnded() // 0 skipped, 1 plays
+    await flush()
+    r.sink.triggerEnded()
+    await flush()
+    expect(r.engine.snapshot().phase).toBe('finished')
+    const before = r.tts.calls.length
+    r.engine.play()
+    await flush()
+    expect(r.tts.calls.slice(before).map((c) => c.text)).toContain('One short.')
+  })
+
+  it('failures are counted per clip: two different clips of one sentence each get their retry', async () => {
+    const r = setup([LONG, 'Next one.'])
+    r.engine.play()
+    const clips = r.tts.calls.filter((c) => c.gen === r.tts.calls[0].gen)
+    expect(clips.length).toBeGreaterThan(1)
+    clips[0].reject(new Error('boom')) // clip 0 fails once...
+    await flush()
+    const retry0 = r.tts.calls.at(-1)!
+    expect(retry0.text).toBe(clips[0].text)
+    retry0.resolve(audio(1)) // ...and recovers
+    clips[1].reject(new Error('boom')) // then clip 1 fails once: it must be retried, not skipped
+    await flush()
+    const retry1 = r.tts.calls.at(-1)!
+    expect(retry1.text).toBe(clips[1].text)
+    retry1.resolve(audio(1))
+    await flush()
+    expect(r.skipped).toEqual([])
+  })
+
+  it('a hold at the end of the page followed by a restart does not re-read the sentence just finished', async () => {
+    holdAfter = (i) => i === 1
+    try {
+      const r = await started(S)
+      r.engine.play()
+      r.tts.calls[0].resolve(audio(1))
+      r.tts.calls[1].resolve(audio(1))
+      await flush()
+      r.sink.triggerEnded() // 0 -> 1
+      r.sink.triggerEnded() // 1 ends the page: held
+      await flush()
+      expect(r.engine.snapshot().phase).toBe('paused')
+      expect(r.engine.snapshot().index).toBe(1) // held: the highlight stays on the last sentence
+      r.engine.setVoice('v2')
+      expect(r.engine.snapshot().index).toBe(2) // the restart goes on after it
+      r.engine.play()
+      await flush()
+      expect(r.tts.calls.at(-1)!.text).not.toBe(S[1])
+      expect(r.tts.calls.filter((c) => c.voice === 'v2')[0].text).toBe(S[2])
+    } finally {
+      holdAfter = () => false
+    }
   })
 })

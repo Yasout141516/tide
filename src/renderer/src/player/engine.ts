@@ -1,5 +1,5 @@
 import type { TtsAudio, TtsStatus } from '../../../shared/ipc-types'
-import { isAbortError } from '../../../shared/abort'
+import { isAbortError, isRestartError } from '../../../shared/abort'
 import { SAMPLE_RATE } from '../../../shared/pcm'
 import { progressiveClips } from './clips'
 import { Timeline } from './timeline'
@@ -157,13 +157,18 @@ export class PlayerEngine {
   /** Seconds of audio per character, smoothed over the clips made so far (about 1/17 for speech). */
   private secPerChar = 1 / 17
   private restartPending = false
-  /** Failures per sentence index; two make it a skipped one (RS-3). Kept across a worker restart. */
-  private failCounts = new Map<number, number>()
+  /**
+   * Failures per clip (sentence index plus the clip's text); two make its sentence a skipped one
+   * (RS-3). Kept across a worker restart, forgotten when the clip is made.
+   */
+  private failCounts = new Map<string, number>()
   /** Sentences given up on: requested as already failed, so playback passes them without synthesis. */
   private skipped = new Set<number>()
   private lastError = ''
   /** Sentences skipped in a row; reaching MAX_SKIPS_IN_A_ROW means the voice itself is broken. */
   private skipRun = 0
+  /** Set while held at the end of a page: the sentence Play goes on with (the index stays on the last one). */
+  private holdNext: number | null = null
   private listeners = new Set<(s: PlayerSnapshot) => void>()
   private unsubStatus: () => void
   private disposed = false
@@ -207,6 +212,7 @@ export class PlayerEngine {
     this.failCounts.clear()
     this.skipped.clear()
     this.skipRun = 0
+    this.holdNext = null
     this.dropAll()
     this.resetCursor()
     this.phase = 'idle'
@@ -216,8 +222,9 @@ export class PlayerEngine {
   setIndex(i: number): void {
     if (this.disposed || this.texts.length === 0) return
     this.index = clamp(i, this.texts.length)
+    this.holdNext = null
     // An explicit jump onto a skipped sentence is a fresh try at it.
-    this.failCounts.delete(this.index)
+    this.forgetFailures(this.index)
     this.skipped.delete(this.index)
     if (this.phase === 'finished' || this.phase === 'error') this.phase = 'paused'
     this.seek()
@@ -229,6 +236,10 @@ export class PlayerEngine {
     if (this.phase === 'finished') this.index = 0
     this.wantPlay = true
     if (needsRestart) {
+      // Pressing Play again is a fresh try: what was given up on before is asked for once more.
+      this.failCounts.clear()
+      this.skipped.clear()
+      this.skipRun = 0
       this.restart()
       return
     }
@@ -350,6 +361,15 @@ export class PlayerEngine {
     this.entries.delete(k)
   }
 
+  private failKey(i: number, text: string): string {
+    return `${i}\u001f${text}`
+  }
+
+  private forgetFailures(i: number): void {
+    for (const k of [...this.failCounts.keys()])
+      if (k.startsWith(`${i}\u001f`)) this.failCounts.delete(k)
+  }
+
   private resetCursor(): void {
     this.cur = { i: this.index ?? 0, p: 0 }
   }
@@ -366,6 +386,8 @@ export class PlayerEngine {
 
   /** Voice, speed or engine restart: nothing made so far can be used; start again from the index. */
   private restart(): void {
+    if (this.holdNext !== null) this.index = this.holdNext
+    this.holdNext = null
     this.deps.sink.pause()
     this.dropAll()
     this.resetCursor()
@@ -551,6 +573,7 @@ export class PlayerEngine {
     if (this.disposed || this.entries.get(i) !== entry) return
     entry.pending -= 1
     this.skipRun = 0
+    this.failCounts.delete(this.failKey(i, entry.pieces[p]))
     entry.secs[p] = audio.pcm.length / SAMPLE_RATE
     if (entry.secs[p] > 0 && audio.synthMs > 0) {
       this.rtf = 0.5 * this.rtf + 0.5 * (audio.synthMs / 1000 / entry.secs[p])
@@ -572,8 +595,11 @@ export class PlayerEngine {
   private onFail(i: number, entry: Entry, p: number, err: unknown): void {
     if (isAbortError(err) || this.disposed || this.entries.get(i) !== entry) return
     this.lastError = err instanceof Error ? err.message : String(err)
-    const count = (this.failCounts.get(i) ?? 0) + 1
-    this.failCounts.set(i, count)
+    // A job only caught up in a worker restart did nothing wrong: it is not counted against its sentence.
+    const key = this.failKey(i, entry.pieces[p])
+    const collateral = isRestartError(err)
+    const count = (this.failCounts.get(key) ?? 0) + (collateral ? 0 : 1)
+    if (!collateral) this.failCounts.set(key, count)
     void this.deps.tts
       .status()
       .catch((): TtsStatus => 'failed')
@@ -617,6 +643,7 @@ export class PlayerEngine {
       this.cur = { i: i + 1, p: 0 }
       if (this.deps.holdAfter?.(i)) {
         // e.g. the sleep timer's "end of page": the skipped sentence ended the page, so stop there
+        this.holdNext = i + 1
         this.wantPlay = false
         this.phase = 'paused'
         this.emit()
@@ -683,6 +710,7 @@ export class PlayerEngine {
     this.clipLoaded = true
     this.deps.sink.play().catch(() => undefined)
     this.phase = 'playing'
+    this.holdNext = null
     if (i !== this.index) {
       this.index = i
       this.fill()
@@ -700,6 +728,7 @@ export class PlayerEngine {
     } else if (i + 1 < this.texts.length) {
       this.cur = { i: i + 1, p: 0 }
       if (this.deps.holdAfter?.(i)) {
+        this.holdNext = i + 1 // a restart before Play goes on after sentence i, it does not re-read it
         this.wantPlay = false
         this.phase = 'paused'
         this.emit()

@@ -3,6 +3,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { TtsHost, jobTimeoutMs, type ForkFn, type TtsChild } from '../../src/main/tts-host'
 import type { TtsRequest, TtsResponse } from '../../src/tts/protocol'
 import type { TtsStatus } from '../../src/shared/ipc-types'
+import { isRestartError } from '../../src/shared/abort'
 
 /** A stand-in for Electron's UtilityProcess: an EventEmitter with postMessage/kill. */
 class FakeChild extends EventEmitter implements TtsChild {
@@ -196,9 +197,12 @@ describe('TtsHost v2', () => {
       host.onStatus((s) => seen.push(s))
       const r1 = expect(host.synthesize('Hi.', OPTS)).rejects.toThrow()
       const r2 = expect(host.synthesize('There.', OPTS)).rejects.toThrow(/voice engine stopped/)
+      const r3 = host.synthesize('Again.', OPTS).catch((e: unknown) => e)
       await vi.advanceTimersByTimeAsync(jobTimeoutMs('Hi.'))
       await r1
       await r2
+      // the neighbours were only caught up in the restart: the player must not count that against them
+      expect(isRestartError(await r3)).toBe(true)
       expect(first.killed).toBe(true)
       expect(forks()).toBe(2)
       expect(seen).toEqual(['restarting', 'loading', 'ready'])

@@ -1,7 +1,7 @@
 import { utilityProcess, type ForkOptions } from 'electron'
 import type { SynthesizeOptions, TtsAudio, TtsLoadResult, TtsStatus } from '../shared/ipc-types'
 import { DEFAULT_VOICE } from '../shared/voices'
-import { makeAbortError } from '../shared/abort'
+import { makeAbortError, makeRestartError } from '../shared/abort'
 import { logError } from './log'
 import type { Priority, TtsRequest, TtsResponse } from '../tts/protocol'
 
@@ -153,11 +153,12 @@ export class TtsHost {
     this.teardown()
   }
 
-  private teardown(): void {
+  /** `restart`: the rest of the queue is collateral and may be asked for again (see makeRestartError). */
+  private teardown(restart = false): void {
     const child = this.child
     this.child = null
     this.starting = null
-    this.rejectAll(new Error('voice engine stopped'))
+    this.rejectAll(restart ? makeRestartError() : new Error('voice engine stopped'))
     child?.kill()
   }
 
@@ -181,7 +182,7 @@ export class TtsHost {
       return
     }
     this.setStatus('restarting')
-    this.teardown()
+    this.teardown(true)
     this.start().catch(() => this.recycle())
   }
 
@@ -247,7 +248,7 @@ export class TtsHost {
       const wasReady = this.currentStatus === 'ready'
       this.child = null
       this.starting = null
-      this.rejectAll(new Error('voice engine stopped'))
+      this.rejectAll(wasReady ? makeRestartError() : new Error('voice engine stopped'))
       // A crash while loading surfaces through the load's own rejection instead.
       if (wasReady) this.recycle()
     })
