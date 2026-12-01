@@ -78,13 +78,13 @@ const KEEP_BEHIND = 3
 /** This many skipped sentences with no good one between them: not one bad sentence, a dead voice. */
 const MAX_SKIPS_IN_A_ROW = 3
 /**
- * Sentences of made audio kept: the current one, a full prefetch window ahead, and those just
- * played. The cache size is 1 + maxAhead + keepBehind + CACHE_SLACK (17 by default; it was 8 when the window was 3 ahead): a cache
- * smaller than it would evict prefetched audio before it plays. Memory stays bounded: each clip is
- * one sentence of 24 kHz mono 16-bit WAV (about 50 KB per second, so roughly 0.5 MB for a typical
- * sentence, 8 MB for a full cache), and the object URLs are revoked on eviction.
+ * Spare room in the audio cache, which holds 1 + maxAhead + keepBehind + CACHE_SLACK sentences
+ * (17 by default): the current one, a full prefetch window ahead, and those just played. A smaller
+ * cache would evict prefetched audio before it plays. The slack covers the one sentence that is
+ * briefly both just played and the oldest kept. Memory stays bounded: 24 kHz mono 16-bit WAV is
+ * about 50 KB per second (roughly 0.5 MB for a typical sentence, 8 MB for a full cache), and the
+ * object URLs are revoked on eviction.
  */
-/** Room for the one sentence that is briefly both just played and the oldest kept. */
 const CACHE_SLACK = 1
 /**
  * The sentence playback (re)starts at is cut into progressively larger clips: the first has at most

@@ -6,6 +6,9 @@ import { concatPcm, SAMPLE_RATE, TRIM_KEEP_MS, trimSilence } from '../shared/pcm
 import type { JobQueue } from './queue'
 import type { Priority, TtsResponse } from './protocol'
 
+/** Silence kept at a seam between two chunks of one clip: half the clip-end pause on each side. */
+const SEAM_KEEP_MS = TRIM_KEEP_MS / 2
+
 export interface SynthJobLike {
   id: number
   text: string
@@ -48,8 +51,8 @@ export function createPump<J extends SynthJobLike>(d: SchedulerDeps<J>): () => P
       const raw = await d.generate(chunk, msg.voice, msg.speed)
       parts.push(
         trimSilence(raw, {
-          keepLeadMs: i === 0 ? TRIM_KEEP_MS : TRIM_KEEP_MS / 2,
-          keepTrailMs: i === chunks.length - 1 ? TRIM_KEEP_MS : TRIM_KEEP_MS / 2
+          keepLeadMs: i === 0 ? TRIM_KEEP_MS : SEAM_KEEP_MS,
+          keepTrailMs: i === chunks.length - 1 ? TRIM_KEEP_MS : SEAM_KEEP_MS
         })
       )
       d.reply({ id: msg.id, type: 'progress' })

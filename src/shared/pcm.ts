@@ -51,7 +51,7 @@ export interface TrimOptions {
  * Cuts the leading and trailing silence of one clip down to `keepLeadMs` / `keepTrailMs`. Sound is
  * any sample of at least 1% of the clip's peak, so no sample above that is ever removed; less silence
  * than the margin is left as is. A cut edge fades over 5 ms. An all-silent clip shrinks to the lead margin.
- * Returns a view of the input (the input is only changed inside the fades, so it is copied then).
+ * Returns the input itself when nothing is cut, otherwise a trimmed copy (the input is never modified).
  */
 export function trimSilence(pcm: Float32Array, opts: TrimOptions = {}): Float32Array {
   const lead = Math.round(((opts.keepLeadMs ?? TRIM_KEEP_MS) * SAMPLE_RATE) / 1000)

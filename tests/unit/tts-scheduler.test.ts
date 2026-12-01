@@ -241,11 +241,12 @@ describe('worker scheduler: a deep live prefetch window (Task 6)', () => {
     // the engine's window: 8 live sentences arrive at once while the export is running
     r.onGenerate((c) => {
       if (c !== 'e1') return
-      for (let k = 0; k < 8; k++) r.queue.push(job('l1', 'live'))
+      for (let k = 1; k <= 8; k++) r.queue.push(job(`l${k}`, 'live'))
     })
     await r.pump()
-    // the export is not behind all 8: it gets a chunk between live jobs (one higher job per chunk)
-    expect(r.generated.slice(0, 5)).toEqual(['e1', 'l1', 'e2', 'l1', 'e3'])
+    // the export is not behind all 8: it gets a chunk between live jobs (one higher job per chunk),
+    // and the live jobs still run in arrival order
+    expect(r.generated).toEqual(['e1', 'l1', 'e2', 'l2', 'e3', 'l3', 'l4', 'l5', 'l6', 'l7', 'l8'])
     expect(r.audioOf(exp)).toEqual([1, 2, 3])
     expect(r.order().indexOf(String(exp.id))).toBe(2) // answered after two live jobs, not after all 8
   })

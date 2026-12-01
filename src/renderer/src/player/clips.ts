@@ -4,15 +4,16 @@ const CLOSERS = new Set([')', ']', '}', '"', "'", '”', '’', '»'])
 const MIN_REST_WORDS = 3
 /** A sentence this many words over the first limit is still not split. */
 const SLACK_WORDS = 2
+/** A clause boundary is preferred only in the last quarter of the allowed span (at or past this share of it). */
+const CLAUSE_CUT_MIN_SHARE = 0.75
 
 export interface ProgressiveOptions {
   /** Most words in the first piece (default 8). */
   firstWords?: number
   /**
    * How much larger each piece is aimed to be than the one before (1..2, default 2; never over
-   * twice the previous piece). A piece
-   * is ready in time only while its synthesis (RTF x its audio) fits inside the previous piece's
-   * audio, so the caller passes about 1 / RTF.
+   * twice the previous piece). A piece is ready in time only while its synthesis (RTF x its audio)
+   * fits inside the previous piece's audio, so the caller passes about 1 / RTF.
    */
   growth?: number
 }
@@ -50,7 +51,7 @@ export function progressiveClips(text: string, opts: ProgressiveOptions = {}): s
     if (maxCut < 2) break
     let cutWords = 0
     let cutAt = 0
-    const minCut = Math.min(maxCut, Math.ceil(limit * 0.75))
+    const minCut = Math.min(maxCut, Math.ceil(limit * CLAUSE_CUT_MIN_SHARE))
     for (let w = from; w < from + maxCut; w++) {
       // a clause boundary inside word w (its punctuation is attached to it)
       for (let i = words[w].start; i < words[w].end; i++) {
