@@ -605,7 +605,7 @@ export class PlayerEngine {
       .catch((): TtsStatus => 'failed')
       .then((s) => {
         if (this.disposed || this.entries.get(i) !== entry) return
-        if (s === 'restarting' || this.restartPending) {
+        if (s !== 'failed' && (s === 'restarting' || this.restartPending)) {
           entry.pending -= 1 // settled; the restart asks for it again, unless it has failed twice
           if (count >= 2) this.skipped.add(i)
           this.restartPending = true
@@ -670,6 +670,7 @@ export class PlayerEngine {
     const prev = this.status
     this.status = s
     if (s === 'restarting') this.restartPending = true
+    if (s === 'failed') this.restartPending = false // a failed restart is over: nothing will become ready
     if (s === 'ready' && this.restartPending) {
       this.restartPending = false
       if (this.phase !== 'error') this.restart()

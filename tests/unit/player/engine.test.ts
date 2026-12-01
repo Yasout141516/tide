@@ -1377,6 +1377,19 @@ describe('PlayerEngine failure bookkeeping (review fixes)', () => {
     expect(open).toContain(S[2])
   })
 
+  it('a restart that fails shows the error instead of buffering forever', async () => {
+    const r = await started(S)
+    r.tts.emitStatus('restarting') // a restart starts...
+    await flush()
+    r.tts.emitStatus('failed') // ...and fails: the voice engine is gone
+    await flush()
+    r.engine.play()
+    await flush()
+    for (const c of r.tts.calls) c.reject(new Error('worker is gone'))
+    await flush()
+    expect(r.engine.snapshot().phase).toBe('error')
+  })
+
   it('a genuinely hanging sentence is retried once and then skipped; its neighbours still play', async () => {
     const r = await started(S)
     r.engine.play()
