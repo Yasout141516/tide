@@ -21,6 +21,7 @@ import { join, resolve } from 'path'
 import { test, expect, type Page } from '@playwright/test'
 import { clickAddReading, clickSentence, closeShelf } from './helpers'
 import { launchTide } from './launch'
+import { bufferSpans, gapSpans, judgeSpans } from './gaps'
 
 const DIR = resolve(__dirname, '..', '..', 'local-fixtures')
 const pdfs = existsSync(DIR)
@@ -172,39 +173,53 @@ pdfs.forEach((file, i) => {
     // Voice, through the player bar (not the one she has now).
     const voiceButton = win.getByRole('button', { name: /^Voice: / })
     const current = (await voiceButton.getAttribute('aria-label')) ?? ''
-    const tVoice = await now(win)
-    await voiceButton.click()
+    await voiceButton.click() // opens the menu: the change is only made by the choice below
     const dialog = win.getByRole('dialog', { name: 'Choose a voice' })
-    await dialog
-      .getByRole('button', { name: current.includes('George') ? /^Puck/ : /^George/ })
-      .click()
+    const choice = dialog.getByRole('button', {
+      name: current.includes('George') ? /^Puck/ : /^George/
+    })
+    const tVoice = await now(win) // the moment the new voice is actually chosen
+    await choice.click()
     await win.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await win.waitForTimeout(AFTER_CHANGE_MS)
     const tVoiceEnd = await now(win)
     const voiceMarks = await marks(win)
-    const voice = worst(voiceMarks, tVoice, tVoice + VOICE_SETTLE_MS)
-    // Only the first VOICE_SETTLE_MS after the change may show the known issue; after that GAP_MS holds again.
-    const voiceLater = worst(voiceMarks, tVoice + VOICE_SETTLE_MS, tVoiceEnd)
+    // One pass over the whole window; each gap is judged by where it starts: only one starting in the first
+    // VOICE_SETTLE_MS after the change may show the known issue, every later one keeps GAP_MS.
+    const voiceGap = judgeSpans(
+      gapSpans(voiceMarks, tVoice, tVoiceEnd),
+      tVoice,
+      VOICE_SETTLE_MS,
+      VOICE_CHANGE_GAP_MS,
+      GAP_MS
+    )
+    const voiceBuffer = judgeSpans(
+      bufferSpans(voiceMarks, tVoice, tVoiceEnd),
+      tVoice,
+      VOICE_SETTLE_MS,
+      VOICE_CHANGE_GAP_MS,
+      GAP_MS
+    )
+    const voiceError = worst(voiceMarks, tVoice, tVoiceEnd).error
 
     console.log(
       `local reading ${i + 1}: first audio ${Math.round(firstAudioMs)} ms; ` +
         `minute gap ${Math.round(minute.gapMs)} ms / buffering ${Math.round(minute.bufferMs)} ms; ` +
         `after speed ${Math.round(speed.gapMs)} / ${Math.round(speed.bufferMs)} ms; ` +
-        `after voice ${Math.round(voice.gapMs)} / ${Math.round(voice.bufferMs)} ms ` +
-        `(later ${Math.round(voiceLater.gapMs)} / ${Math.round(voiceLater.bufferMs)} ms)`
+        `after voice ${Math.round(voiceGap.worstMs)} / ${Math.round(voiceBuffer.worstMs)} ms`
     )
     expect(await phase()).toBe('playing')
     expect(firstAudioMs).toBeLessThanOrEqual(FIRST_AUDIO_MS)
-    for (const w of [minute, speed, voiceLater]) {
+    for (const w of [minute, speed]) {
       expect(w.error).toBe(false)
       expect(w.gapMs).toBeLessThanOrEqual(GAP_MS)
       expect(w.bufferMs).toBeLessThanOrEqual(GAP_MS)
     }
-    // The voice change itself: the known issue, bounded by what has been seen (see VOICE_CHANGE_GAP_MS).
-    expect(voice.error).toBe(false)
-    expect(voice.gapMs).toBeLessThanOrEqual(VOICE_CHANGE_GAP_MS)
-    expect(voice.bufferMs).toBeLessThanOrEqual(VOICE_CHANGE_GAP_MS)
+    // The voice change: gaps judged by their start time (see VOICE_CHANGE_GAP_MS and VOICE_SETTLE_MS).
+    expect(voiceError).toBe(false)
+    expect(voiceGap.overrunMs).toBe(0)
+    expect(voiceBuffer.overrunMs).toBe(0)
     await app.close()
   })
 })
