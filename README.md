@@ -1,5 +1,11 @@
 # Tide
 
+**Website: [yasout141516.github.io/tide](https://yasout141516.github.io/tide/)**
+
+[![Tide in 30 seconds: watch the video](https://yasout141516.github.io/tide/media/pitch-poster.jpg)](https://yasout141516.github.io/tide/#top)
+
+*Tide in 30 seconds, narrated by Puck, one of Tide's own voices. Click to watch on the website.*
+
 A calm, offline PDF read-aloud app for course readings. Tide reads your PDFs aloud in a comforting
 voice, highlights each sentence as it goes, skips the junk (page numbers, headers, footnotes,
 references), remembers your place, and saves passages as audio for your phone.
