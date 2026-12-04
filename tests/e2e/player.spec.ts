@@ -272,12 +272,35 @@ test('Finish in 60 min shows the estimate and the effective speed', async () => 
   // Keyboard: a pointer click on the submenu item does not register under Playwright here.
   const sixty = win.getByRole('menuitemradio', { name: '60 min' })
   await expect(sixty).toBeVisible()
-  await win.keyboard.press('ArrowRight')
-  for (let i = 0; i < 6 && (await sixty.getAttribute('data-highlighted')) === null; i++)
-    await win.keyboard.press('ArrowDown')
+  // Slow CI runners: each key may land before the menu has caught up, so wait for its effect
+  // instead of pressing blind. ArrowRight moves focus into the submenu (retried until an item
+  // is highlighted), then ArrowDown until 60 min is highlighted.
+  const highlighted = win.locator('[role="menuitemradio"][data-highlighted]')
+  await expect
+    .poll(
+      async () => {
+        if ((await highlighted.count()) > 0) return true
+        await win.keyboard.press('ArrowRight')
+        return false
+      },
+      { timeout: 10_000, intervals: [250] }
+    )
+    .toBe(true)
+  await expect
+    .poll(
+      async () => {
+        if ((await sixty.getAttribute('data-highlighted')) !== null) return true
+        await win.keyboard.press('ArrowDown')
+        return false
+      },
+      { timeout: 10_000, intervals: [250] }
+    )
+    .toBe(true)
   await win.keyboard.press('Enter')
+  await expect(sixty).toBeHidden()
   // A short reading fits in an hour at 1×, so the speed stays 1×, and the estimate names it.
-  await expect(win.getByText(/^Finishes in about \d+ min at 1×$/)).toBeVisible()
+  // The note shows for 5 s once the saved limit comes back from the library, which can be slow on CI.
+  await expect(win.getByText(/^Finishes in about \d+ min at 1×$/)).toBeVisible({ timeout: 15_000 })
   await expect(win.getByRole('button', { name: 'Speed, 1×' })).toBeVisible()
   await app.close()
 })

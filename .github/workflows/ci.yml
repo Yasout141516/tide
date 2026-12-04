@@ -62,6 +62,15 @@ jobs:
           TIDE_METRICS_FILE: ${{ runner.temp }}/tts-metrics.jsonl
         run: npx playwright test
 
+      - name: Upload e2e failure context
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: e2e-failures-${{ runner.os }}
+          path: test-results/**/error-context.md
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Voice speed summary
         if: ${{ !cancelled() }}
         env:
