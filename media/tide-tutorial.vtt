@@ -3,44 +3,110 @@ WEBVTT
 00:00.500 --> 00:06.000
 Welcome to Tide. It reads your course PDFs aloud, and it works fully offline.
 
-00:06.700 --> 00:16.125
+00:06.350 --> 00:15.775
 To install it, open the file you downloaded. On a Mac, choose Open Anyway, just once, in System Settings, under Privacy and Security.
 
-00:16.825 --> 00:21.950
+00:16.125 --> 00:21.250
 On Windows, if SmartScreen shows up, click More info, then Run anyway.
 
-00:22.650 --> 00:27.450
+00:21.600 --> 00:26.400
 Click Add reading, pick your PDF, and choose which course it belongs to.
 
-00:28.150 --> 00:35.225
+00:26.750 --> 00:34.150
+Your readings sit on the shelf, grouped by course. A New tag marks what you haven't opened, and the rest show your page.
+
+00:34.500 --> 00:38.550
+Under More, you can rename a reading, or remove it from the shelf.
+
+00:38.900 --> 00:45.000
+You can also open a PDF with Tide from your file manager. It asks which course too.
+
+00:45.350 --> 00:52.425
 Press the Play button, or the Space bar, and Tide starts reading. Each sentence lights up as it is spoken.
 
-00:35.925 --> 00:38.550
+00:52.775 --> 00:58.650
+Back 15 and Forward 15 skip around, and so do the left and right arrow keys.
+
+00:59.000 --> 01:01.625
 Click any sentence to jump straight to it.
 
-00:39.250 --> 00:44.150
-The Voice button lets you pick a voice. Press Listen to hear each one first.
+01:01.975 --> 01:05.025
+Or select some text, and choose Read from here.
 
-00:44.850 --> 00:48.175
-The Speed button makes the reading slower or faster.
+01:05.375 --> 01:09.775
+Two-column pages are read in the right order, left column first.
 
-00:48.875 --> 00:52.650
-The Sleep button stops the reading after a time you choose.
+01:10.125 --> 01:13.300
+Larger or smaller text is in the View menu.
 
-00:53.350 --> 00:58.300
-And under More, Finish in speeds things up, so the whole reading ends on time.
+01:13.650 --> 01:23.100
+Tide skips the clutter: page numbers, headers, footers, footnotes, captions, table text and cover pages. It stops when it reaches References.
 
-00:59.000 --> 01:07.825
-Under More, choose Save as audio to make a file for your phone. Save a passage, a few pages, or the whole reading as an audiobook.
+01:23.450 --> 01:29.975
+Want it all read? Turn on Read everything for one reading, under More. Or choose what to skip in Settings.
 
-01:08.525 --> 01:15.700
-In Settings, pick a theme, turn dark pages on or off, fix how a word is pronounced, and choose what Tide skips.
+01:30.325 --> 01:34.350
+There are ten voices. Press Listen to hear each one first.
 
-01:16.400 --> 01:21.550
+01:34.700 --> 01:38.950
+Speed has five steps, from point eight times up to two times.
+
+01:39.300 --> 01:48.275
+The Sleep button stops the reading for you. Pick ten, twenty, thirty or forty-five minutes, the end of this page, or the end of this reading.
+
+01:48.625 --> 01:52.925
+With minutes, the button counts down, and the sound fades out gently.
+
+01:53.275 --> 01:58.050
+Sleep page, and Sleep end, show when it will stop at a page, or at the end.
+
+01:58.400 --> 02:05.725
+Under More, Finish in speeds things up, so the whole reading ends on time. Choose from thirty minutes to two hours.
+
+02:06.075 --> 02:15.575
+Tide keeps playing when the window is minimised, and on a Mac, even when you close it. Media keys work, and Now Playing shows your reading and course.
+
+02:15.925 --> 02:21.075
 Tide remembers your place, so you can close it and pick up exactly where you stopped.
 
-01:22.650 --> 01:24.875
+02:21.425 --> 02:24.800
+When a reading ends, Tide offers to play the next one.
+
+02:25.150 --> 02:32.850
+If you move a PDF, the shelf says File moved, Find it. Point Tide to the file, and carry on from the same page.
+
+02:33.200 --> 02:42.025
+Under More, choose Save as audio to make a file for your phone. Save a passage, a few pages, or the whole reading as an audiobook.
+
+02:42.375 --> 02:52.200
+Passages and pages save as MP3, with tags. The whole reading becomes an audiobook for Apple Books, with a chapter for every page.
+
+02:52.550 --> 02:57.450
+Tide keeps playing while it saves, and Settings lets you choose the save folder.
+
+02:57.800 --> 03:06.450
+Now make it look the way you like. Tide comes in five themes: Sky and Sea, Deep Sea, Pixel Quest, Kitty, and Match my PC.
+
+03:06.800 --> 03:13.650
+Match my PC follows your computer's light or dark mode. On a Mac, it is called Match my Mac.
+
+03:14.000 --> 03:20.425
+In a dark theme, turn on dark pages, and the PDF dims too, easy on your eyes at night.
+
+03:20.775 --> 03:26.925
+If a word sounds wrong, add it under Pronunciation, type how it should sound, and press Listen.
+
+03:27.275 --> 03:34.650
+A locked PDF asks for its password. A scanned, picture-only PDF gets a clear message instead.
+
+03:35.000 --> 03:40.075
+Tide needs no account and no internet. Your readings stay on your computer.
+
+03:40.425 --> 03:49.450
+For help, press Copy diagnostic info in Settings, and paste it into a message. About Tide and View licences are in the menus.
+
+03:50.200 --> 03:52.425
 Tide. Your readings, read aloud.
 
-01:25.575 --> 01:27.600
+03:52.775 --> 03:54.800
 Built by Yasin Rahman.

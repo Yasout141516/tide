@@ -67,12 +67,14 @@
   ol.steps li { display:flex; gap:14px; align-items:flex-start; background:var(--bg); border:1px solid var(--border); border-radius:16px; padding:20px; }
   .num { flex:0 0 34px; height:34px; border-radius:17px; background:var(--primary); color:#fff; font-weight:800; display:inline-flex; align-items:center; justify-content:center; }
   ol.steps p { color:var(--muted); }
-  .themes { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); }
+  .themes { display:grid; gap:16px; grid-template-columns:repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
   .theme { border:1px solid var(--border); border-radius:16px; overflow:hidden; background:#fff; }
   .swatch { height:90px; display:flex; align-items:flex-end; gap:8px; padding:14px; }
   .swatch i { width:34px; height:34px; border-radius:17px; }
   .swatch s { flex:1; height:10px; border-radius:5px; opacity:.5; text-decoration:none; }
-  .theme b { display:block; padding:12px 14px; }
+  .theme { margin:0; }
+  .theme img { display:block; width:100%; height:auto; }
+  .theme figcaption { display:block; padding:12px 14px; font-weight:800; }
 
   /* download */
   .dl { background:var(--deep); color:#fff; }
@@ -167,11 +169,11 @@
     <div class="wrap">
       <div class="head"><h2>How to use Tide</h2><p class="lead">From download to listening in about five minutes.</p></div>
       <div id="tutorialVideo" style="max-width:900px; margin:0 auto 40px">
-        <video controls playsinline preload="metadata" poster="media/tutorial-poster.jpg" aria-label="How to use Tide, a 90-second tutorial">
+        <video controls playsinline preload="metadata" poster="media/tutorial-poster.jpg" aria-label="How to use Tide, a 4-minute tutorial">
           <source src="media/tide-tutorial.mp4" type="video/mp4">
           <track kind="captions" src="media/tide-tutorial.vtt" srclang="en" label="English" default>
         </video>
-        <p class="small" style="margin-top:10px; text-align:center">The whole app in 90 seconds, narrated by Puck.</p>
+        <p class="small" style="margin-top:10px; text-align:center">The whole app in about four minutes, narrated by Puck.</p>
       </div>
       <ol class="steps">
         <li><span class="num">1</span><div><h3>Install it</h3><p>Download Tide for your computer and open it. On a Mac, choose Open Anyway the first time (System Settings › Privacy &amp; Security).</p></div></li>
@@ -186,13 +188,19 @@
 
   <section>
     <div class="wrap">
-      <div class="head"><h2>Make it feel like yours</h2><p class="lead">Pick a theme in Settings. Dark themes can dim the pages too.</p></div>
+      <div class="head"><h2>Make it feel like yours</h2><p class="lead">Five themes, and a real dark mode. Pick one in Settings.</p></div>
       <div class="themes">
-        <div class="theme"><div class="swatch" style="background:#f2f9ff"><i style="background:#0f6fa8"></i><s style="background:#12324a"></s></div><b>Sky &amp; Sea</b></div>
-        <div class="theme"><div class="swatch" style="background:#0b1d2c"><i style="background:#4fb0e8"></i><s style="background:#e4f1fa"></s></div><b>Deep Sea</b></div>
-        <div class="theme"><div class="swatch" style="background:#12304a"><i style="background:#c8432b"></i><s style="background:#fdf3dc"></s></div><b>Pixel Quest</b></div>
-        <div class="theme"><div class="swatch" style="background:#fff7f2"><i style="background:#b8456a"></i><s style="background:#4a3236"></s></div><b>Kitty</b></div>
-        <div class="theme"><div class="swatch" style="background:#e9eef3"><i style="background:#0f6fa8"></i><s style="background:#0b1d2c"></s></div><b>Match my computer</b></div>
+        <figure class="theme"><img src="media/themes/sky-sea.jpg" width="800" height="401" loading="lazy" alt="Tide in the Sky and Sea theme: light blue, reading a William James chapter"><figcaption>Sky &amp; Sea</figcaption></figure>
+        <figure class="theme"><img src="media/themes/deep-sea.jpg" width="800" height="401" loading="lazy" alt="Tide in the Deep Sea theme: a dark navy look"><figcaption>Deep Sea</figcaption></figure>
+        <figure class="theme"><img src="media/themes/pixel-quest.jpg" width="800" height="401" loading="lazy" alt="Tide in the Pixel Quest theme: a retro pixel look"><figcaption>Pixel Quest</figcaption></figure>
+        <figure class="theme"><img src="media/themes/kitty.jpg" width="800" height="401" loading="lazy" alt="Tide in the Kitty theme: soft pink with a cat"><figcaption>Kitty</figcaption></figure>
+        <figure class="theme"><img src="media/themes/match-light.jpg" width="800" height="401" loading="lazy" alt="Match my PC while the computer is in light mode"><figcaption>Match my PC (computer in light mode)</figcaption></figure>
+        <figure class="theme"><img src="media/themes/match-dark.jpg" width="800" height="401" loading="lazy" alt="Match my PC while the computer is in dark mode"><figcaption>Match my PC (computer in dark mode)</figcaption></figure>
+      </div>
+      <p class="lead" style="margin-top:28px"><b>Dark mode.</b> Match my PC (Match my Mac on a Mac) follows your computer's light or dark setting. In a dark theme, <b>Dark pages</b> dims the PDF too, so it is easy on your eyes at night. Turn it off for readings with lots of charts or photos.</p>
+      <div class="themes" style="margin-top:16px">
+        <figure class="theme"><img src="media/themes/dark-pages-off.jpg" width="800" height="401" loading="lazy" alt="Deep Sea with dark pages off: the PDF page stays white"><figcaption>Dark pages off</figcaption></figure>
+        <figure class="theme"><img src="media/themes/dark-pages-on.jpg" width="800" height="401" loading="lazy" alt="Deep Sea with dark pages on: the PDF page is dimmed"><figcaption>Dark pages on</figcaption></figure>
       </div>
     </div>
   </section>
