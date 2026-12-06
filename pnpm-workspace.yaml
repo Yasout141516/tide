@@ -1,0 +1,11 @@
+# Build scripts pnpm may run (blocked by default). electron's own install runs via `install-electron`.
+allowBuilds:
+  electron: true
+  electron-winstaller: true
+  esbuild: true
+  ffmpeg-static: true
+  onnxruntime-node: true
+  protobufjs: true
+  sharp: true
+overrides:
+  '@electron/osx-sign>isbinaryfile': 5.0.7

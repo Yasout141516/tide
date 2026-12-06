@@ -34,58 +34,58 @@ Help, then About Tide (Windows), or Tide, then About Tide (Mac).
 
 ### Prerequisites
 
-Node 22 and git.
+Node 22, pnpm 10 or newer and git.
 
 ### Setup
 
 ```sh
 git clone https://github.com/Yasout141516/tide.git
 cd tide
-npm ci
-npm run fetch-model   # downloads the voice model into resources/models/ (about 330 MB, verified)
-npm run dev           # starts Tide with hot reload
+pnpm install --frozen-lockfile
+pnpm fetch-model   # downloads the voice model into resources/models/ (about 330 MB, verified)
+pnpm dev           # starts Tide with hot reload
 ```
 
 `NODE_EXTRA_CA_CERTS` is only needed behind a TLS-inspecting proxy (set it to your proxy's root
-certificate file before `npm ci` and `npm run fetch-model`). Never commit a certificate.
+certificate file before `pnpm install --frozen-lockfile` and `pnpm fetch-model`). Never commit a certificate.
 
 ### Scripts
 
 | Script                           | What it does                                                                                                         |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                    | Starts the app with hot reload (electron-vite dev)                                                                   |
-| `npm start`                      | Previews the last build (`out/`) without hot reload                                                                  |
-| `npm run build`                  | Typechecks, then builds the app into `out/`                                                                          |
-| `npm run build:unpack`           | Builds, then produces an unpacked app in `release/` (no installer)                                                   |
-| `npm run package`                | Builds, then produces the installers for the current OS in `release/` (never publishes; needs a git `origin` remote) |
-| `npm test`                       | Unit tests (vitest)                                                                                                  |
-| `npm run e2e`                    | Same as `npx playwright test` (run `npm run build` first)                                                            |
-| `postinstall`                    | Runs by itself after `npm ci`: installs the Electron binary and rebuilds native dependencies for it                  |
-| `npm run lint`                   | ESLint                                                                                                               |
-| `npm run format`                 | Prettier, rewrites files                                                                                             |
-| `npm run typecheck:node`         | Typechecks the main, preload, shared and tts code (`tsc --noEmit`)                                                   |
-| `npm run typecheck:web`          | Typechecks the renderer code (`tsc --noEmit`)                                                                        |
-| `npm run typecheck`              | Runs `typecheck:node`, then `typecheck:web`                                                                          |
-| `npm run fetch-model`            | Downloads and verifies the Kokoro voice model (fp32 by default; `-- --dtype all` also fetches the q8 model)          |
-| `npm run spoken-text -- f.pdf`   | Prints what Tide would speak for a PDF, one sentence per line (`--everything` turns the filters off)                 |
-| `npm run voice-samples -- f.pdf` | Renders a short sample in every candidate voice into `local-fixtures/` (needs `--dtype all` model)                   |
-| `npm run icons`                  | Regenerates every app icon from `build/icon.svg`                                                                     |
-| `npm run voice-previews:render`  | Re-renders the bundled voice preview MP3s in `src/renderer/public/voice-previews/` (needs the model)                 |
+| `pnpm dev`                    | Starts the app with hot reload (electron-vite dev)                                                                   |
+| `pnpm start`                      | Previews the last build (`out/`) without hot reload                                                                  |
+| `pnpm build`                  | Typechecks, then builds the app into `out/`                                                                          |
+| `pnpm build:unpack`           | Builds, then produces an unpacked app in `release/` (no installer)                                                   |
+| `pnpm package`                | Builds, then produces the installers for the current OS in `release/` (never publishes; needs a git `origin` remote) |
+| `pnpm test`                       | Unit tests (vitest)                                                                                                  |
+| `pnpm e2e`                    | Same as `pnpm exec playwright test` (run `pnpm build` first)                                                            |
+| `postinstall`                    | Runs by itself after `pnpm install --frozen-lockfile`: installs the Electron binary and rebuilds native dependencies for it                  |
+| `pnpm lint`                   | ESLint                                                                                                               |
+| `pnpm format`                 | Prettier, rewrites files                                                                                             |
+| `pnpm typecheck:node`         | Typechecks the main, preload, shared and tts code (`tsc --noEmit`)                                                   |
+| `pnpm typecheck:web`          | Typechecks the renderer code (`tsc --noEmit`)                                                                        |
+| `pnpm typecheck`              | Runs `typecheck:node`, then `typecheck:web`                                                                          |
+| `pnpm fetch-model`            | Downloads and verifies the Kokoro voice model (fp32 by default; `-- --dtype all` also fetches the q8 model)          |
+| `pnpm spoken-text -- f.pdf`   | Prints what Tide would speak for a PDF, one sentence per line (`--everything` turns the filters off)                 |
+| `pnpm voice-samples -- f.pdf` | Renders a short sample in every candidate voice into `local-fixtures/` (needs `--dtype all` model)                   |
+| `pnpm icons`                  | Regenerates every app icon from `build/icon.svg`                                                                     |
+| `pnpm voice-previews:render`  | Re-renders the bundled voice preview MP3s in `src/renderer/public/voice-previews/` (needs the model)                 |
 
 ### Tests
 
 ```sh
-npm test                    # unit tests
-npm run build               # the dev e2e tests launch the build in out/, so build first
-npx playwright test         # end-to-end tests against that build; they run serially
+pnpm test                    # unit tests
+pnpm build               # the dev e2e tests launch the build in out/, so build first
+pnpm exec playwright test         # end-to-end tests against that build; they run serially
 ```
 
 The packaged run tests the real installer build, with the offline guard that fails any network
 access:
 
 ```sh
-npm run package
-TIDE_PACKAGED=1 TIDE_OFFLINE_GUARD=1 npx playwright test
+pnpm package
+TIDE_PACKAGED=1 TIDE_OFFLINE_GUARD=1 pnpm exec playwright test
 ```
 
 `local-fixtures/` is git-ignored. It holds real readings and voice samples that are copyrighted, and

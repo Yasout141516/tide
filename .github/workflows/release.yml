@@ -126,21 +126,23 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
-      # Before npm ci: the Electron binary is downloaded by its postinstall.
+      # Before pnpm install: the Electron binary is downloaded by its postinstall.
       - name: Restore Electron and electron-builder download caches
         uses: actions/cache@v5
         with:
           path: |
             ${{ runner.os == 'macOS' && '~/Library/Caches/electron' || '~\AppData\Local\electron\Cache' }}
             ${{ runner.os == 'macOS' && '~/Library/Caches/electron-builder' || '~\AppData\Local\electron-builder\Cache' }}
-          key: electron-dl-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: electron-dl-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       - name: Restore Kokoro model cache
         uses: actions/cache@v5
@@ -148,16 +150,16 @@ jobs:
           path: resources/models
           key: kokoro-model-${{ runner.os }}-${{ hashFiles('scripts/model-manifest.json') }}
 
-      - run: npm run fetch-model
+      - run: pnpm fetch-model
 
-      - run: npm run typecheck
-      - run: npm test
+      - run: pnpm typecheck
+      - run: pnpm test
 
       # A tag run publishes to a draft release (needs GH_TOKEN); a manual run builds only.
       - name: Build (and publish to a draft release on a tag)
         env:
           GH_TOKEN: ${{ github.event_name != 'workflow_dispatch' && secrets.GITHUB_TOKEN || '' }}
-        run: npx electron-vite build && npx electron-builder --publish ${{ github.event_name == 'workflow_dispatch' && 'never' || 'always' }}
+        run: pnpm exec electron-vite build && pnpm exec electron-builder --publish ${{ github.event_name == 'workflow_dispatch' && 'never' || 'always' }}
 
       - name: Upload installers (dry run)
         if: github.event_name == 'workflow_dispatch'

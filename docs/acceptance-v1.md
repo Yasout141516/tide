@@ -21,7 +21,7 @@ Counts: ✅ 5 (rows 2, 4, 5, 7, 10a), split 1 (row 10b: ✅ asserted stops / �
 
 ## Results
 
-Packaged build (`npm run package`, then `TIDE_PACKAGED=1 TIDE_OFFLINE_GUARD=1 npx playwright test`, 2026-11-27, Windows):
+Packaged build (`pnpm package`, then `TIDE_PACKAGED=1 TIDE_OFFLINE_GUARD=1 pnpm exec playwright test`, 2026-11-27, Windows):
 44 passed, 1 skipped (the macOS-only "playback continues while the window is hidden (macOS)"), 0 failed, 6.8 min, no re-runs needed (the uncached-jump test passed first time).
 
 - `keyboard.spec.ts`: both themes (Sky & Sea, Deep Sea) pass (the focus ring was fixed after the packaged run; re-verified on the dev build with keyboard, settings and smoke specs, 10 passed).

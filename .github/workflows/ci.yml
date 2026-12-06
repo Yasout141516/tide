@@ -35,12 +35,14 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: pnpm/action-setup@v4
+
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
+          cache: pnpm
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
 
       - name: Restore Kokoro model cache
         uses: actions/cache@v5
@@ -48,19 +50,19 @@ jobs:
           path: resources/models
           key: kokoro-model-${{ runner.os }}-${{ hashFiles('scripts/model-manifest.json') }}
 
-      - run: npm run fetch-model
+      - run: pnpm fetch-model
 
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run package
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm package
 
       - name: Packaged offline smoke
         env:
           TIDE_PACKAGED: '1'
           TIDE_OFFLINE_GUARD: '1'
           TIDE_METRICS_FILE: ${{ runner.temp }}/tts-metrics.jsonl
-        run: npx playwright test
+        run: pnpm exec playwright test
 
       - name: Upload e2e failure context
         if: ${{ failure() }}
