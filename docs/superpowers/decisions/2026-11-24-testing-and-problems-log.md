@@ -748,3 +748,31 @@ At a1779fa: vitest 966 (954 at b941daa, 961 at fed7d69), typecheck clean, lint 0
 6. **Test windows have edges.** A gap check split into time windows is blind at the seam; judge an event by its start. A window that starts at "Play" also counts model load unless it starts at first audio.
 7. **"Pre-existing" must be checked.** The lint error was called pre-existing; it came from a commit in the same batch.
 8. **Tests that cannot fail.** Two tests passed vacuously (the backspace assertion, the seek test) and one did not discriminate (the Task 9 voice test). Show the test failing before the fix.
+
+
+---
+
+## 13. Build tooling: npm to pnpm (2026-12-06)
+
+Commit 1c57c75 on `main` (not pushed). Trigger: the owner's drives are nearly full. npm copies every package into every project's `node_modules`, and its cache had grown to 3.3 GB on C:. pnpm keeps one content-addressed store per drive (here `D:\.pnpm-store`) and links projects to it.
+
+How we solved it (summary): `pnpm import` turned `package-lock.json` into `pnpm-lock.yaml` with the versions pinned; `node_modules` and `package-lock.json` were deleted; `.npmrc` got `node-linker=hoisted` because electron-builder needs a flat `node_modules` to package native modules (onnxruntime-node and ffmpeg-static are `asarUnpack`ed); `packageManager: pnpm@12.26.0` was pinned in `package.json`. Four problems came up on the way, each solved (13.1). Not solved yet: the CI and release workflows are not yet exercised on GitHub (the next push).
+
+### 13.1 Problems and how we solved them
+
+| # | What happened | Cause | How we solved it |
+|---|---|---|---|
+| 1 | Dependency install scripts did not run, and the `pnpm` field in `package.json` was ignored | pnpm 10 and later block dependency install scripts by default, and pnpm 12 no longer reads the `pnpm` field in `package.json` | An `allowBuilds` list (electron, electron-winstaller, esbuild, ffmpeg-static, onnxruntime-node, protobufjs, sharp) and the npm `overrides` entry (`'@electron/osx-sign>isbinaryfile': 5.0.7`) moved into a new `pnpm-workspace.yaml` |
+| 2 | `tests/unit/release-workflow.test.ts` failed with module-not-found in both vitest and tsc | Phantom dependency: the test imported `js-yaml`, which no `package.json` declared. npm's flat hoisting had made it importable by accident; pnpm's strict layout does not | Declared js-yaml 4.3.2 as a devDependency (the version npm had locked) |
+| 3 | Would have failed on the next push: the GitHub CI and release workflows still ran `npm ci` and `npm run`, and `package-lock.json` no longer exists | Workflows were not updated with the tooling | `pnpm/action-setup@v4` before `actions/setup-node` (cache: pnpm), `pnpm install --frozen-lockfile`, `pnpm <script>`, `pnpm exec` for `npx`, and the electron download cache key now hashes `pnpm-lock.yaml`. Not yet exercised on GitHub (next push) |
+| 4 | `pnpm install --frozen-lockfile` failed with "Cannot update packageManagerDependencies with frozen-lockfile" | Adding `packageManager` after the import: pnpm 12 records the pinned pnpm in the lockfile, so the lockfile was stale | One non-frozen `pnpm install` refreshed the lockfile; the frozen install then passes, as CI needs |
+
+### 13.2 Verification
+
+Typecheck pass; 966 of 966 tests in 78 files (the same as the npm baseline); `build` pass; `build:unpack` pass, with onnxruntime-node (`onnxruntime.dll`, `onnxruntime_binding.node`) and ffmpeg-static (`ffmpeg.exe`) present in `release/win-unpacked/resources/app.asar.unpacked`. `node_modules` is 1.3 GB.
+
+### 13.3 Lessons
+
+1. **Strict package managers surface undeclared dependencies.** An import that works only because npm hoisted a transitive package is a bug waiting for a layout change; pnpm turned it into a loud failure (problem 2).
+2. **Tooling changes reach beyond the project folder.** CI and release workflows are consumers of the package manager too; grep for the old command before calling a migration done (problem 3).
+3. **Native-module packaging constrains the install layout.** The packager needs a flat `node_modules`, so `node-linker=hoisted` is part of the design, not a workaround; the disk saving comes from the shared store, not from symlinks in the project.
