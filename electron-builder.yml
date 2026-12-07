@@ -66,6 +66,8 @@ mac:
   target:
     - target: dmg
       arch: [arm64]
+  # Fixed name (no version) so the website can link to releases/latest/download/Tide-mac-arm64.dmg.
+  artifactName: Tide-mac-arm64.${ext}
   # Ad-hoc signature: no Apple account, but macOS offers "Open Anyway" instead of "damaged".
   identity: '-'
   hardenedRuntime: false
@@ -91,6 +93,8 @@ nsis:
   perMachine: false
   shortcutName: ${productName}
   uninstallDisplayName: ${productName}
+  # Fixed name (no version) so the website can link to releases/latest/download/Tide-Setup-windows-x64.exe.
+  artifactName: Tide-Setup-windows-x64.${ext}
 # Used only by release.yml (`--publish always` on a v* tag); CI and `npm run package` never publish.
 publish:
   provider: github

@@ -32,10 +32,10 @@ jobs:
 
       - name: Check the pinned FFmpeg source matches ffmpeg-static
         run: |
-          locked=$(jq -r '.packages["node_modules/ffmpeg-static"].version' package-lock.json)
+          locked=$(grep -oE '^  ffmpeg-static@[0-9]+\.[0-9]+\.[0-9]+:' pnpm-lock.yaml | head -1 | sed -E 's/.*@([0-9.]+):/\1/')
           pinned=$(jq -r .ffmpegStatic.version scripts/ffmpeg-source.json)
-          if [ "$locked" != "$pinned" ]; then
-            echo "::error::package-lock.json has ffmpeg-static $locked but scripts/ffmpeg-source.json pins $pinned; update the pinned FFmpeg source"
+          if [ -z "$locked" ] || [ "$locked" != "$pinned" ]; then
+            echo "::error::pnpm-lock.yaml has ffmpeg-static $locked but scripts/ffmpeg-source.json pins $pinned; update the pinned FFmpeg source"
             exit 1
           fi
 
